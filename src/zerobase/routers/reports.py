@@ -32,7 +32,7 @@ def _month(params, name: str) -> date | None:
     month, year = params.get(f"{name}_month", ""), params.get(f"{name}_year", "")
     try:
         parsed = date(int(year), int(month), 1)
-    except ValueError:
+    except (ValueError, OverflowError):
         return None
     return parsed if 1990 <= parsed.year <= 2100 else None
 

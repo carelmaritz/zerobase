@@ -133,8 +133,8 @@ def cash_flow(db: Session, user_id: int, months: MonthRange) -> CashFlow:
         .join(Category, Category.id == Transaction.category_id)
         .where(
             *in_range,
-            # Edited into a transfer, it is no longer a starting balance.
-            or_(Transaction.is_starting.is_(False), to_tracking),
+            # A starting balance isn't income, but one filed in a spending category counts.
+            or_(Transaction.is_starting.is_(False), to_tracking, Category.kind != "inflow"),
         )
         .group_by(Transaction.category_id, Category.kind, year, month, to_tracking)
     )

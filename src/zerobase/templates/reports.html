@@ -62,7 +62,7 @@
   <h2>Income and spending</h2>
   {{ legend(["income", "spending"]) }}
   {{ columns(flow_chart, "Income and spending by month") }}
-  <div class="scroll"><table>
+  <div class="scroll" tabindex="0" role="group" aria-label="Income and spending table"><table class="sticky-names">
     <thead><tr><th scope="col">Month</th><th scope="col" class="r">Income</th><th scope="col" class="r">Spending</th><th scope="col" class="r">Net</th><th scope="col" class="r">Moved to tracking accounts</th></tr></thead>
     <tbody>
       {% for label in labels %}{% set i = loop.index0 %}<tr><th scope="row">{{ label }}</th>{{ amount(flow.income[i]) }}{{ amount(flow.spending[i]) }}{{ amount(flow.net[i]) }}{{ amount(flow.moved[i]) }}</tr>
@@ -76,15 +76,15 @@
 <section class="card">
   <h2>Spending by category</h2>
   {% if flow.groups %}
-  <div class="scroll" tabindex="0" role="group" aria-label="Spending by category">
+  {% if spending_chart.rows %}<div class="scroll" tabindex="0" role="group" aria-label="Spending by category chart">
   <svg class="chart" viewBox="0 0 {{ spending_chart.width }} {{ spending_chart.height }}" width="{{ spending_chart.width }}" height="{{ spending_chart.height }}" role="img" aria-label="Spending by category, largest first. The figures are in the table below.">
     {% for row in spending_chart.rows %}<text x="{{ spending_chart.left - 8 }}" y="{{ row.y + 18 }}" text-anchor="end">{{ row.name }}</text>
     <rect class="s-spending" x="{{ spending_chart.left }}" y="{{ row.y + 5 }}" width="{{ row.width|round(1) }}" height="18" rx="2"><title>{{ row.name }}: {{ row.value|money }}</title></rect>
     <text x="{{ (spending_chart.left + row.width + 8)|round(1) }}" y="{{ row.y + 18 }}">{{ row.value|money }}</text>
     {% endfor %}
   </svg>
-  </div>
-  <div class="scroll"><table class="budget">
+  </div>{% endif %}
+  <div class="scroll" tabindex="0" role="group" aria-label="Spending by category table"><table class="budget sticky-names">
     <thead><tr><th scope="col">Category</th><th scope="col" class="r">Total</th>{% for label in labels %}<th scope="col" class="r num">{{ label }}</th>{% endfor %}</tr></thead>
     {% for group in flow.groups %}<tbody>
       <tr class="group"><th scope="rowgroup">{{ group.name }}</th>{{ amount(group.total) }}{% for value in group.amounts %}{{ amount(value) }}{% endfor %}</tr>
@@ -102,7 +102,7 @@
   <p class="rta {{ "neg" if worth.total[-1] < 0 else "pos" }}"><strong>{{ worth.total[-1]|money }}</strong> {{ labels[-1] }}</p>
   {{ legend(["cash", "investments", "property", "debt"], "Net worth") }}
   {{ columns(worth_chart, "Net worth by month") }}
-  <div class="scroll"><table>
+  <div class="scroll" tabindex="0" role="group" aria-label="Net worth table"><table class="sticky-names">
     <thead><tr><th scope="col">Month</th><th scope="col" class="r">Cash and other</th><th scope="col" class="r">Investments</th><th scope="col" class="r">Property</th><th scope="col" class="r">Debt</th><th scope="col" class="r">Net worth</th></tr></thead>
     <tbody>
       {% for label in labels %}{% set i = loop.index0 %}<tr><th scope="row">{{ label }}</th>{{ amount(worth.cash[i]) }}{{ amount(worth.investments[i]) }}{{ amount(worth.property[i]) }}{{ amount(worth.debt[i]) }}{{ amount(worth.total[i]) }}</tr>

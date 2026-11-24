@@ -211,3 +211,6 @@ button.link.cleared-toggle.on { color: var(--pos-fg); background: var(--pos-bg);
 .report-range fieldset { border: 0; padding: 0; margin: 0; }
 .report-range legend { font-size: .9rem; color: var(--muted); padding: 0; }
 tfoot th, tfoot td { font-weight: 700; }
+/* Keep the row's name in view while the months scroll. */
+.sticky-names tr > :first-child { position: sticky; left: 0; background: var(--surface); }
+.sticky-names .group > :first-child { background: var(--zero-bg); }

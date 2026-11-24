@@ -83,7 +83,9 @@ Constraints:
 
 2026-11-23 (branch `TASK-M003`): migration `0012`, `reports.py` (figures), `charts.py` (SVG geometry), `routers/reports.py`, `reports.html`, the menu link, and `tests/test_reports.py`. 377 pass on SQLite (1 skipped), 378 on PostgreSQL. 10,000 rows over five years took about 100 ms on SQLite.
 
-**Not done:** looking at the page (light, dark, phone), code review, testing by Carel on CT 161.
+2026-11-24: deployed `ee76d7d` to CT 161 (schema `0012`; backup `zerobase-20261124-094942.sql.gz`); transactions and Ready to Assign unchanged. Independent code review, then fixed: a starting balance filed in a spending category now counts as spending; huge years no longer give a 500; moving a starting balance to another account or making it a transfer clears the marker; no empty chart for refunds only; scrollable tables are keyboard-focusable with a sticky name column. 389 pass on SQLite (1 skipped), 390 on PostgreSQL. Left: migration 0012 also marks imported rows with exactly that payee; chart axis can look sparse with a tiny debt beside large assets; light-theme yellow and aqua are under 3:1 (tables back them up); the same 500 exists in `budget.parse_month` on main (not part of this task).
+
+**Not done:** looking at the page (light, dark, phone), testing by Carel on CT 161.
 
 ---
 
@@ -111,4 +113,4 @@ Constraints:
 
 ---
 
-*Last Updated: 2026-11-23 by Claude*
+*Last Updated: 2026-11-24 by Claude*

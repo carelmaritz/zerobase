@@ -124,6 +124,88 @@ def test_editing_the_payee_keeps_the_starting_marker(client, db):
     assert row.payee == "Starting odd" and row.is_starting
 
 
+def test_a_starting_balance_in_a_spending_category_is_spending(db, world):
+    world.add("2026-01-05", "current", -8000, "food", is_starting=True)
+    world.add("2026-01-05", "current", 9000, "income", is_starting=True)
+    flow = cash_flow(db, world.user.id, RANGE)
+    assert flow.spending == [0, 8000, 0] and flow.income == [0, 0, 0]
+
+
+@pytest.mark.parametrize("change", ["account", "transfer"])
+def test_moving_a_starting_balance_clears_its_marker(client, db, world, change):
+    row = world.add("2026-01-05", "current", 9000, "income", is_starting=True)
+    db.commit()
+    savings = world.accounts["savings"].id
+    form = {"account_id": row.account_id, "when": "2026-01-05", "inflow": "90", "payee": "x"}
+    if change == "account":
+        form |= {"account_id": savings, "category_id": world.cats["income"]}
+    else:
+        form["transfer_account_id"] = savings
+    response = client.post(f"/transactions/{row.id}/edit", data=form, follow_redirects=False)
+    assert response.status_code == 303
+    db.refresh(row)
+    assert not row.is_starting
+
+
+def test_only_refunds_draws_no_empty_chart(client, db, world):
+    world.add("2026-01-05", "current", 500, "food")
+    db.commit()
+    page = client.get("/reports?from_month=1&from_year=2026&to_month=2&to_year=2026").text
+    assert "Spending by category table" in page and "largest first" not in page
+
+
+def test_spending_matches_budget_activity_with_cards_and_hidden_categories(db, world):
+    from zerobase.budget import add_payment_category, build_budget
+    from zerobase.models import Category
+
+    card = Account(user_id=world.user.id, name="Visa", kind="credit_card", on_budget=True)
+    db.add(card)
+    db.flush()
+    world.accounts["visa"] = card
+    add_payment_category(db, card)
+    db.get(Category, world.cats["rent"]).hidden = True
+    world.add("2026-01-05", "visa", -4000, "food")
+    world.add("2026-01-06", "current", -7000, "rent")
+    world.transfer("2026-01-20", "current", "visa", 4000)
+    view = build_budget(db, world.user.id, date(2026, 1, 1))
+    lines = view.hidden + [
+        line for b in view.groups for line in b.lines if not line.category.is_card_payment
+    ]
+    flow = cash_flow(db, world.user.id, RANGE)
+    assert flow.spending[1] == -sum(line.activity for line in lines) == 11000
+
+
+def test_uncategorised_matches_the_list_it_links_to(db, world):
+    from zerobase.transaction_list import ListFilters, filtered
+
+    world.add("2026-01-05", "current", 2500)
+    world.add("2026-03-05", "current", 2500)  # outside
+    world.add("2026-01-06", "pension", 5000)
+    world.transfer("2026-01-07", "current", "savings", 100)
+    world.transfer("2026-01-08", "current", "pension", 100)
+    filters = ListFilters(category="none", start=RANGE.start, end=RANGE.last_day)
+    listed = db.scalars(filtered(world.user.id, filters)).all()
+    assert cash_flow(db, world.user.id, RANGE).uncategorised_count == len(listed) == 2
+
+
+@pytest.mark.parametrize("count", [1, 12, 120])
+@pytest.mark.parametrize("sign", [1, -1])
+def test_bars_stay_inside_the_chart(count, sign):
+    labels, values = [str(i) for i in range(count)], [sign * (i + 1) for i in range(count)]
+    names = {"a": "A", "b": "B"}
+    series = {"a": values, "b": [-v for v in values]}
+    for chart in (
+        charts.grouped(labels, series, names, str),
+        charts.stacked(labels, series, [0] * count, names, str),
+    ):
+        assert chart.bars
+        for bar in chart.bars:
+            assert bar.width > 0 and bar.x >= chart.left
+            assert bar.x + bar.width <= chart.width - chart.right
+            assert bar.y >= charts.TOP - 0.01
+            assert bar.y + bar.height <= chart.height - charts.BOTTOM + 0.51
+
+
 def test_transfers_are_not_income_or_spending(db, world):
     world.transfer("2026-01-05", "current", "savings", 10000)
     world.transfer("2026-01-06", "current", "pension", 30000, "rent")
@@ -205,7 +287,11 @@ def test_page_needs_login(client):
 
 def test_empty_page_and_bad_parameters(client):
     register(client)
-    for query in ("", "?from_month=13&from_year=x&to_month=&to_year=0"):
+    for query in (
+        "",
+        "?from_month=13&from_year=x&to_year=0",
+        f"?from_month=1&from_year={'9' * 20}",
+    ):
         page = client.get(f"/reports{query}")
         assert page.status_code == 200
         assert "No spending in these months." in page.text
