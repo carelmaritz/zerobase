@@ -1,12 +1,12 @@
 # TASK-M008: Property accounts
 
-**Status**: REVIEW
+**Status**: DONE
 **Priority**: M - Medium
 **Effort**: S - 1-2 days
 **Assigned**: Claude
 **Created**: 2026-11-23
 **Started**: 2026-11-23
-**Completed**:
+**Completed**: 2026-12-15
 **Branch**: TASK-M008
 **Dependencies**: TASK-M007
 
@@ -53,6 +53,8 @@ Asked for by Carel while planning M003 (2026-11-23), "if that is not already a f
 
 2026-11-23: the type in `models.py` and `routers/accounts.py`, wording in `accounts.html`, tests in `tests/test_investments.py`.
 
+Merged to `main` with TASK-M003 on 2026-12-15, after Carel checked the reports.
+
 ---
 
 ## Failed Approaches
@@ -61,4 +63,4 @@ None yet.
 
 ---
 
-*Last Updated: 2026-11-23 by Claude*
+*Last Updated: 2026-12-15 by Claude*

@@ -1,12 +1,12 @@
 # TASK-M003: Spending and net-worth reports
 
-**Status**: IN_PROGRESS
+**Status**: DONE
 **Priority**: M - Medium
 **Effort**: M - 3-5 days
 **Assigned**: Claude
 **Created**: 2026-10-21
 **Started**: 2026-11-23
-**Completed**:
+**Completed**: 2026-12-15
 **Branch**: TASK-M003
 **Dependencies**: TASK-H002, TASK-M008
 
@@ -85,7 +85,11 @@ Constraints:
 
 2026-11-24: deployed `ee76d7d` to CT 161 (schema `0012`; backup `zerobase-20261124-094942.sql.gz`); transactions and Ready to Assign unchanged. Independent code review, then fixed: a starting balance filed in a spending category now counts as spending; huge years no longer give a 500; moving a starting balance to another account or making it a transfer clears the marker; no empty chart for refunds only; scrollable tables are keyboard-focusable with a sticky name column. 389 pass on SQLite (1 skipped), 390 on PostgreSQL. Left: migration 0012 also marks imported rows with exactly that payee; chart axis can look sparse with a tiny debt beside large assets; light-theme yellow and aqua are under 3:1 (tables back them up); the same 500 exists in `budget.parse_month` on main (not part of this task).
 
-**Not done:** looking at the page (light, dark, phone), testing by Carel on CT 161.
+2026-12-14: deployed `8f4ffc3` (backup `zerobase-20261214-105443.sql.gz`). With Carel's OK, row 3 ("Starting odd") was marked as a starting balance, and £20 a month (Sep–Nov) was moved from Holidays to Phone & Internet to cover the Phone Bill test rows (December's Ready to Assign: £5.00).
+
+2026-12-15: Carel checked the reports and found them accurate; merged to `main`. The layout will be revisited in the later UI pass, with the rest of the app.
+
+**Formerly not done (now done by Carel):** looking at the page (light, dark, phone), testing by Carel on CT 161.
 
 ---
 
@@ -113,4 +117,4 @@ Constraints:
 
 ---
 
-*Last Updated: 2026-11-24 by Claude*
+*Last Updated: 2026-12-15 by Claude*
