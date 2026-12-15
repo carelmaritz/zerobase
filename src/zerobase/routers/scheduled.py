@@ -12,7 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from ..deps import current_user, get_db
+from ..deps import current_user, get_db, parse_id
 from ..entry import TransactionForm, transaction_form, validate_transaction
 from ..models import ScheduledTransaction, User
 from ..money import plain_money
@@ -112,7 +112,7 @@ def _apply(
     """Check the form and copy it onto ``schedule``. Returns an error message, or None."""
     if unit not in UNITS:
         return "Choose how often it repeats."
-    every = int(interval) if interval.strip().isdigit() else 0
+    every = parse_id(interval) or 0
     if unit != "once" and not 1 <= every <= MAX_INTERVAL:
         return f"Repeat every 1 to {MAX_INTERVAL} {UNIT_LABELS[unit].lower()}."
     valid = validate_transaction(db, user, form)

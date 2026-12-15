@@ -81,7 +81,9 @@ None of these lose data; they're confusing.
 - `routers/budget.py`: `add_group`/`add_category` show the budget page with an error (400); the group ID is read as text so a nonsense one gets the message too.
 - `set_category`: on a refusal, an htmx request gets the picker re-rendered (`_category_picker.html`, macro `category_picker`) with `HX-Retarget`/`HX-Reswap: outerHTML`, status 200 (htmx doesn't swap 4xx by default); without htmx, the list with the error (400). Success is still a silent 204.
 - `budget.parse_month` also catches `OverflowError`.
-- Tests: `tests/test_form_errors.py`. 413 pass on SQLite (1 skipped), 414 on PostgreSQL.
+- Independent code review, then fixed: `isdigit()` accepts "²" but `int()` refuses it (a new 500), so every posted or typed ID now goes through `deps.parse_id()` (ASCII digits, at most nine significant), including older spots (transfer account, list filters, import rows, schedule interval, target year); a huge transfer account ID no longer gives a 500. After a refusal, the next successful change redraws the picker without the error (the form sends `refused=1`); the select has a stable id so htmx keeps keyboard focus.
+- Tests: `tests/test_form_errors.py`. 425 pass on SQLite (1 skipped), 426 on PostgreSQL.
+- Still a 500, left alone (outside this task): a huge number in an `int`-typed path or form parameter, e.g. `/transactions/99999999999999999999/edit` or `account_id` on the add form.
 
 ---
 

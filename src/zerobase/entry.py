@@ -12,7 +12,7 @@ from datetime import date
 from fastapi import Form
 from sqlalchemy.orm import Session
 
-from .deps import owned_account
+from .deps import owned_account, parse_id
 from .models import Category, Transaction, User
 from .money import parse_money
 
@@ -40,8 +40,7 @@ class TransactionForm:
 
 
 def _optional_id(value: str) -> int | None:
-    value = value.strip()
-    return int(value) if value.isdigit() else None
+    return parse_id(value)
 
 
 def transaction_form(
@@ -81,10 +80,10 @@ def usable_category(db: Session, user: User, category_id: str) -> Category | str
     Unlike ``owned_category`` this doesn't raise a 404: the category may have been deleted
     or merged in another tab after the form was shown.
     """
-    category_id = category_id.strip()
-    if not category_id.isdigit() or len(category_id) > 9:  # fits a database integer
+    parsed = parse_id(category_id)
+    if parsed is None:
         return "Choose a valid category."
-    category = db.get(Category, int(category_id))
+    category = db.get(Category, parsed)
     if category is None or category.user_id != user.id:
         return CATEGORY_GONE
     return category
@@ -102,10 +101,10 @@ def validate_transaction(
     account = owned_account(db, user, form.account_id)
     transfer = None
     if form.transfer_account_id.strip():
-        try:
-            transfer = owned_account(db, user, int(form.transfer_account_id))
-        except ValueError:
+        transfer_id = parse_id(form.transfer_account_id)
+        if transfer_id is None:
             return "Choose a valid account to transfer to or from."
+        transfer = owned_account(db, user, transfer_id)
         if transfer.id == account.id:
             return "A transfer needs two different accounts."
     already_used, categories_used = set(), set()

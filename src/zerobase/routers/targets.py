@@ -13,7 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..budget import month_start, parse_month
-from ..deps import current_user, get_db
+from ..deps import current_user, get_db, parse_id
 from ..models import BY_DATE, TARGET_KINDS, Category, Target, User
 from ..money import parse_money, plain_money
 from ..templating import render
@@ -42,8 +42,9 @@ def _years(selected: str) -> list[int]:
     """Years for the "by" picker: this year and the next ten, plus a saved year outside them."""
     this_year = date.today().year
     years = list(range(this_year, this_year + YEARS_AHEAD + 1))
-    if selected.isdigit() and int(selected) not in years:
-        years = sorted([*years, int(selected)])
+    saved = parse_id(selected)
+    if saved is not None and 1990 <= saved <= 2100 and saved not in years:
+        years = sorted([*years, saved])
     return years
 
 

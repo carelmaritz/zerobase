@@ -15,6 +15,7 @@ from urllib.parse import parse_qsl, urlencode
 from sqlalchemy import Select, and_, or_, select
 from sqlalchemy.orm import aliased, joinedload
 
+from .deps import parse_id
 from .models import Account, Transaction
 
 PAGE_SIZE = 100
@@ -23,8 +24,7 @@ MAX_SEARCH = 100
 
 
 def _int(value: str | None) -> int | None:
-    value = (value or "").strip()
-    return int(value) if value.isdigit() and len(value) < 10 else None
+    return parse_id(value)
 
 
 def _date(value: str | None) -> date | None:

@@ -6,7 +6,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from ..budget import CategoryLine, add_months, build_budget, fund, month_start, parse_month
-from ..deps import current_user, get_db, owned_category
+from ..deps import current_user, get_db, owned_category, parse_id
 from ..models import Assignment, Category, CategoryGroup, User
 from ..money import parse_money
 from ..templating import render
@@ -208,10 +208,8 @@ def add_category(
     user: User = Depends(current_user),
 ):
     selected = _month_param(month)
-    group_id = group_id.strip()
-    group = (
-        db.get(CategoryGroup, int(group_id)) if group_id.isdigit() and len(group_id) < 10 else None
-    )
+    parsed = parse_id(group_id)
+    group = db.get(CategoryGroup, parsed) if parsed is not None else None
     # The card payments group only ever holds the cards' own payment categories.
     if group is None or group.user_id != user.id or group.kind != "standard":
         error = "That group no longer exists. Add the category to another group."

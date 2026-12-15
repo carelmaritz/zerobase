@@ -261,6 +261,7 @@ def set_category(
     transaction_id: int,
     category_id: str = Form(""),
     back: str = Form(""),
+    refused: str = Form(""),
     db: Session = Depends(get_db),
     user: User = Depends(current_user),
 ):
@@ -268,20 +269,24 @@ def set_category(
     if transaction is None or transaction.user_id != user.id:
         raise HTTPException(status_code=404, detail="Transaction not found")
 
+    def redraw(error: str | None = None):
+        """The picker again, showing the saved category (and why a change was refused)."""
+        context = {
+            "t": transaction,
+            **_pickers(db, user),
+            "back": ListFilters.from_back(back).query_string(),
+            "error": error,
+        }
+        response = render(request, "_category_picker.html", context)
+        response.headers["HX-Retarget"] = f"#category-{transaction.id}"
+        response.headers["HX-Reswap"] = "outerHTML"
+        return response
+
     def refuse(message: str):
         """Show why, and put the picker back to the saved category (TASK-L001)."""
         db.rollback()
         if request.headers.get("hx-request"):
-            context = {
-                "t": transaction,
-                **_pickers(db, user),
-                "back": ListFilters.from_back(back).query_string(),
-                "error": message,
-            }
-            response = render(request, "_category_picker.html", context)
-            response.headers["HX-Retarget"] = f"#category-{transaction.id}"
-            response.headers["HX-Reswap"] = "outerHTML"
-            return response
+            return redraw(message)
         return _page(request, db, user, ListFilters.from_back(back), message, 400)
 
     new_category_id = None
@@ -300,5 +305,6 @@ def set_category(
     db.commit()
 
     if request.headers.get("hx-request"):
-        return Response(status_code=204)
+        # After a refusal the picker shows an error: redraw it without. Otherwise, nothing.
+        return redraw() if refused else Response(status_code=204)
     return _back_to(back)

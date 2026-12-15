@@ -69,7 +69,7 @@ def test_editing_with_a_missing_category_shows_the_form_again(client, db, s):
     assert tesco.amount == -1200
 
 
-@pytest.mark.parametrize("bad", ["abc", "9" * 30, "-1"])
+@pytest.mark.parametrize("bad", ["abc", "9" * 30, "-1", "²", "①", "1000000000"])
 def test_nonsense_category_ids_are_refused_politely(client, db, s, bad):
     data = {"account_id": s["current"], "when": TODAY, "outflow": "5", "category_id": bad}
     response = client.post("/transactions", data=data)
@@ -226,3 +226,71 @@ def test_an_absurd_month_shows_this_month(client, s, month):
     response = client.get(f"/budget?month={month}")
     assert response.status_code == 200
     assert f"{date.today():%B %Y}" in response.text
+
+
+def test_a_unicode_digit_group_is_explained(client, db, s):
+    response = client.post("/budget/categories", data={"name": "New", "group_id": "²"})
+    assert response.status_code == 400 and "That group no longer exists." in response.text
+
+
+@pytest.mark.parametrize("bad", ["²", "9" * 30])
+def test_a_nonsense_transfer_account_is_refused_politely(client, db, s, bad):
+    data = {"account_id": s["current"], "when": TODAY, "outflow": "5", "transfer_account_id": bad}
+    response = client.post("/transactions", data=data)
+    assert response.status_code == 400
+    assert "Choose a valid account to transfer to or from." in response.text
+
+
+@pytest.mark.parametrize("bad", ["²", "9" * 30])
+def test_nonsense_ids_in_the_list_address_are_dropped(client, s, bad):
+    assert client.get(f"/transactions?account_id={bad}&category={bad}").status_code == 200
+
+
+def test_ids_with_leading_zeros_still_work(client, db, s):
+    response = picker(client, s["tesco"], f"0000000{s['groceries']}")
+    assert response.status_code == 204
+    db.refresh(s["tesco"])
+    assert s["tesco"].category_id == s["groceries"]
+
+
+def test_the_redrawn_picker_works_and_clears_its_error_after_a_save(client, db, s):
+    tesco = s["tesco"]
+    refused = picker(client, tesco, gone_category(db)).text
+    # A working form: htmx posts it again on the next change, and focus can return to it.
+    assert f'id="category-{tesco.id}"' in refused and 'hx-trigger="change"' in refused
+    assert f'id="category-select-{tesco.id}"' in refused
+    assert 'aria-describedby="category-error-' in refused
+    assert '<input type="hidden" name="refused" value="1">' in refused
+    saved = client.post(
+        f"/transactions/{tesco.id}/category",
+        data={"category_id": s["groceries"], "back": "", "refused": "1"},
+        headers=HX,
+    )
+    assert saved.status_code == 200 and saved.headers["hx-reswap"] == "outerHTML"
+    assert "field-error" not in saved.text and "aria-describedby" not in saved.text
+    assert 'name="refused"' not in saved.text
+    assert f'<option value="{s["groceries"]}" selected>Groceries</option>' in saved.text
+
+
+def _out_of_budget_leg(client, db, s):
+    _add_transfer(client, s["current"], s["mortgage"], category_id=s["groceries"])
+    return db.scalar(
+        select(Transaction).where(
+            Transaction.account_id == s["current"], Transaction.transfer_id.is_not(None)
+        )
+    )
+
+
+def test_an_uncategorised_transfer_leg_is_still_offered_uncategorised(client, db, s):
+    leg = _out_of_budget_leg(client, db, s)
+    leg.category_id = None  # e.g. from before this check existed
+    db.commit()
+    page = client.get("/transactions").text
+    form = page[page.index(f'id="category-{leg.id}"') :]
+    assert '<option value="">Uncategorised</option>' in form[: form.index("</form>")]
+
+
+def test_needs_a_category_without_htmx_shows_the_list(client, db, s):
+    response = picker(client, _out_of_budget_leg(client, db, s), "", hx=False)
+    assert response.status_code == 400
+    assert "A transfer into or out of the budget needs a category." in response.text

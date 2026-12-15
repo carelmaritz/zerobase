@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 from starlette.datastructures import FormData, UploadFile
 
 from .. import importer
-from ..deps import current_user, get_db, owned_account
+from ..deps import current_user, get_db, owned_account, parse_id
 from ..importer import DATE_FORMATS, MATCH, MAX_BYTES, NEW, Existing, Mapping, Statement
 from ..models import CLEARED, UNCLEARED, Account, ImportMapping, Transaction, User
 from ..templating import render
@@ -339,7 +339,7 @@ def confirm(
     statement, mapping, error = _parse(content, form)
     if error:
         return _map_page(request, user, account, content, mapping, error=error, status=400)
-    chosen = {int(v) for v in form.getlist("add") if str(v).isdigit()}
+    chosen = {parse_id(v) for v in form.getlist("add")} - {None}
 
     added = matched = 0
     for verdict in importer.classify(statement.rows, _existing(db, account, statement)):
