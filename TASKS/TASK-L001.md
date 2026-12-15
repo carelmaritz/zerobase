@@ -1,11 +1,11 @@
 # TASK-L001: Form validation loose ends
 
-**Status**: TODO
+**Status**: IN_PROGRESS
 **Priority**: L - Low
 **Effort**: S - 1-2 days
-**Assigned**: Unassigned
+**Assigned**: Claude
 **Created**: 2026-10-21
-**Started**:
+**Started**: 2026-12-15
 **Completed**:
 **Branch**: TASK-L001
 **Dependencies**: None
@@ -27,7 +27,18 @@ Found while reviewing the scaffold:
 3. `set_category` returns a bare 400/404 for bad IDs. For an htmx request the user sees nothing happen.
 4. `budget.parse_month` catches only `ValueError`, so `/budget?month=99999999999999999999-1` gives a 500 (`OverflowError`). Found in the M003 code review (2026-11-24); the reports page already catches both.
 
+5. **The transfer gap** (from TASK-H002's open decisions): the list's inline picker offered "Uncategorised" on the budget leg of a budget↔tracking transfer, which the edit form refuses. Added at Carel's request (2026-12-15).
+
 None of these lose data; they're confusing.
+
+## Agreed with Carel (2026-12-15)
+
+- (1) The form is shown again with "That category no longer exists. Choose another." (or "Choose a valid category." for nonsense). Covers add, edit and scheduled transactions (shared validator).
+- (2) The budget page is shown again with "Give the group (category) a name (up to 60 characters)." or "That group no longer exists."
+- (3) The picker is put back to the saved category with a short error beside it.
+- (4) A nonsense month shows this month.
+- (5) The picker doesn't offer "Uncategorised" on such a leg (unless it has none yet), and the server refuses it with "A transfer into or out of the budget needs a category."
+- A deleted *account* in another tab still gives a 404 (rare: accounts with transactions can't be deleted).
 
 ---
 
@@ -38,8 +49,8 @@ None of these lose data; they're confusing.
 - (3) For htmx requests return something the page can display, or keep the select's previous value.
 
 ### Success Criteria
-- [ ] Each case above shows a human-readable message and changes nothing
-- [ ] Tests for each case
+- [x] Each case above shows a human-readable message and changes nothing
+- [x] Tests for each case
 
 ### Out of Scope
 
@@ -59,13 +70,18 @@ None of these lose data; they're confusing.
 ## Implementation Plan
 
 ### Phase 1
-- [ ] Fix (1), (2), (3) with tests
+- [x] Fix (1)–(5) with tests
 
 ---
 
 ## Work Completed
 
-*Fill when IN_PROGRESS or DONE.*
+2026-12-15 (branch `TASK-L001`):
+- `entry.usable_category()` returns the category or a message, never a 404; `validate_transaction` and `set_category` use it. It refuses IDs too long for a database integer.
+- `routers/budget.py`: `add_group`/`add_category` show the budget page with an error (400); the group ID is read as text so a nonsense one gets the message too.
+- `set_category`: on a refusal, an htmx request gets the picker re-rendered (`_category_picker.html`, macro `category_picker`) with `HX-Retarget`/`HX-Reswap: outerHTML`, status 200 (htmx doesn't swap 4xx by default); without htmx, the list with the error (400). Success is still a silent 204.
+- `budget.parse_month` also catches `OverflowError`.
+- Tests: `tests/test_form_errors.py`. 413 pass on SQLite (1 skipped), 414 on PostgreSQL.
 
 ---
 
@@ -92,4 +108,4 @@ None yet.
 
 ---
 
-*Last Updated: 2026-10-21 by Claude*
+*Last Updated: 2026-12-15 by Claude*

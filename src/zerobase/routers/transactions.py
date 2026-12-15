@@ -6,8 +6,14 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..budget import account_balances, cleared_balances, inflow_category
-from ..deps import current_user, get_db, owned_category, owned_transaction
-from ..entry import TransactionForm, save_transaction, transaction_form, validate_transaction
+from ..deps import current_user, get_db, owned_transaction
+from ..entry import (
+    TransactionForm,
+    save_transaction,
+    transaction_form,
+    usable_category,
+    validate_transaction,
+)
 from ..models import (
     CLEARED,
     RECONCILED,
@@ -262,17 +268,34 @@ def set_category(
     if transaction is None or transaction.user_id != user.id:
         raise HTTPException(status_code=404, detail="Transaction not found")
 
+    def refuse(message: str):
+        """Show why, and put the picker back to the saved category (TASK-L001)."""
+        db.rollback()
+        if request.headers.get("hx-request"):
+            context = {
+                "t": transaction,
+                **_pickers(db, user),
+                "back": ListFilters.from_back(back).query_string(),
+                "error": message,
+            }
+            response = render(request, "_category_picker.html", context)
+            response.headers["HX-Retarget"] = f"#category-{transaction.id}"
+            response.headers["HX-Reswap"] = "outerHTML"
+            return response
+        return _page(request, db, user, ListFilters.from_back(back), message, 400)
+
     new_category_id = None
-    if category_id.strip():
-        try:
-            category = owned_category(db, user, int(category_id))
-        except ValueError:
-            raise HTTPException(status_code=400, detail="Invalid category") from None
-        if category.is_card_payment and category.id != transaction.category_id:
-            raise HTTPException(status_code=400, detail="Invalid category")
-        new_category_id = category.id
     if not transaction.takes_category:
-        new_category_id = None
+        pass  # a transfer inside the budget, or a tracking account: never a category
+    elif category_id.strip():
+        category = usable_category(db, user, category_id)
+        if isinstance(category, str):
+            return refuse(category)
+        if category.is_card_payment and category.id != transaction.category_id:
+            return refuse("To pay a credit card, record a transfer to it.")
+        new_category_id = category.id
+    elif transaction.transfer is not None:
+        return refuse("A transfer into or out of the budget needs a category.")
     transaction.category_id = new_category_id
     db.commit()
 

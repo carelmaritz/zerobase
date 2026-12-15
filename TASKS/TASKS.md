@@ -135,7 +135,7 @@ Task state lives in two places, and duplicated state drifts. The rule:
 
 | Task ID | Title | Effort | Status | Assignee | Dependencies | Description |
 |---------|-------|--------|--------|----------|--------------|-------------|
-| TASK-L001 | Form validation loose ends | S | TODO | Unassigned | None | Friendly errors where forms currently fail silently or return a bare 404 |
+| TASK-L001 | Form validation loose ends | S | IN_PROGRESS | Claude | None | Friendly errors where forms currently fail silently or return a bare 404 |
 | TASK-L002 | Data export | S | TODO | Unassigned | None | Download your transactions and budget as CSV |
 
 ---

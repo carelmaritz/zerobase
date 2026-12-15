@@ -15,6 +15,8 @@ from ..transaction_list import UNCATEGORISED, ListFilters
 router = APIRouter()
 
 MAX_NAME_LENGTH = 60
+GROUP_NAME_ERROR = f"Give the group a name (up to {MAX_NAME_LENGTH} characters)."
+CATEGORY_NAME_ERROR = f"Give the category a name (up to {MAX_NAME_LENGTH} characters)."
 
 
 def _month_param(value: str | None) -> date:
@@ -176,42 +178,52 @@ def clean_name(name: str) -> str | None:
 
 @router.post("/budget/groups")
 def add_group(
+    request: Request,
     month: str = Form(""),
     name: str = Form(...),
     db: Session = Depends(get_db),
     user: User = Depends(current_user),
 ):
+    selected = _month_param(month)
     cleaned = clean_name(name)
-    if cleaned:
-        next_order = db.scalar(
-            select(func.coalesce(func.max(CategoryGroup.sort_order), -1) + 1).where(
-                CategoryGroup.user_id == user.id
-            )
+    if cleaned is None:
+        return _page(request, db, user, selected, GROUP_NAME_ERROR, 400)
+    next_order = db.scalar(
+        select(func.coalesce(func.max(CategoryGroup.sort_order), -1) + 1).where(
+            CategoryGroup.user_id == user.id
         )
-        db.add(CategoryGroup(user_id=user.id, name=cleaned, sort_order=next_order))
-        db.commit()
-    return _back(_month_param(month))
+    )
+    db.add(CategoryGroup(user_id=user.id, name=cleaned, sort_order=next_order))
+    db.commit()
+    return _back(selected)
 
 
 @router.post("/budget/categories")
 def add_category(
+    request: Request,
     month: str = Form(""),
-    group_id: int = Form(...),
+    group_id: str = Form(""),
     name: str = Form(...),
     db: Session = Depends(get_db),
     user: User = Depends(current_user),
 ):
-    group = db.get(CategoryGroup, group_id)
+    selected = _month_param(month)
+    group_id = group_id.strip()
+    group = (
+        db.get(CategoryGroup, int(group_id)) if group_id.isdigit() and len(group_id) < 10 else None
+    )
     # The card payments group only ever holds the cards' own payment categories.
     if group is None or group.user_id != user.id or group.kind != "standard":
-        return _back(_month_param(month))
+        error = "That group no longer exists. Add the category to another group."
+        return _page(request, db, user, selected, error, 400)
     cleaned = clean_name(name)
-    if cleaned:
-        next_order = db.scalar(
-            select(func.coalesce(func.max(Category.sort_order), -1) + 1).where(
-                Category.user_id == user.id
-            )
+    if cleaned is None:
+        return _page(request, db, user, selected, CATEGORY_NAME_ERROR, 400)
+    next_order = db.scalar(
+        select(func.coalesce(func.max(Category.sort_order), -1) + 1).where(
+            Category.user_id == user.id
         )
-        db.add(Category(user_id=user.id, group_id=group.id, name=cleaned, sort_order=next_order))
-        db.commit()
-    return _back(_month_param(month))
+    )
+    db.add(Category(user_id=user.id, group_id=group.id, name=cleaned, sort_order=next_order))
+    db.commit()
+    return _back(selected)

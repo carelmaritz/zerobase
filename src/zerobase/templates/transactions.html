@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import category_options, status_cell, transaction_fields %}
+{% from "_macros.html" import category_picker, status_cell, transaction_fields %}
 {% block title %}Transactions{% endblock %}
 {% block content %}
 <h1>Transactions</h1>
@@ -105,12 +105,7 @@
       </td>
       <td>
         {% if t.takes_category %}
-        <form method="post" action="/transactions/{{ t.id }}/category"
-              hx-post="/transactions/{{ t.id }}/category" hx-trigger="change" hx-swap="none">
-          <input type="hidden" name="back" value="{{ back }}">
-          <select name="category_id" aria-label="Category for {{ t.payee or 'transaction' }}">{{ category_options(categories, inflow, t.category_id) }}</select>
-          <noscript><button type="submit">Save</button></noscript>
-        </form>
+        {{ category_picker(t, categories, inflow, back) }}
         {% else %}<span class="muted">{{ "Transfer" if t.account.on_budget else "Tracking" }}</span>{% endif %}
       </td>
       <td>{{ t.memo }}</td>

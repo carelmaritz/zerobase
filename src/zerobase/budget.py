@@ -64,7 +64,7 @@ def parse_month(value: str | None, default: date) -> date:
     try:
         year, month = (value or "").split("-")
         parsed = date(int(year), int(month), 1)
-    except ValueError:
+    except (ValueError, OverflowError):  # OverflowError: a huge year
         return default
     return parsed if 1990 <= parsed.year <= 2100 else default
 

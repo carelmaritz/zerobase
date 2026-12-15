@@ -12,8 +12,8 @@ from datetime import date
 from fastapi import Form
 from sqlalchemy.orm import Session
 
-from .deps import owned_account, owned_category
-from .models import Transaction, User
+from .deps import owned_account
+from .models import Category, Transaction, User
 from .money import parse_money
 
 
@@ -72,6 +72,24 @@ class ValidTransaction:
     transfer_category_id: int | None = None
 
 
+CATEGORY_GONE = "That category no longer exists. Choose another."
+
+
+def usable_category(db: Session, user: User, category_id: str) -> Category | str:
+    """The user's category with that ID, or a message to show if it isn't one.
+
+    Unlike ``owned_category`` this doesn't raise a 404: the category may have been deleted
+    or merged in another tab after the form was shown.
+    """
+    category_id = category_id.strip()
+    if not category_id.isdigit() or len(category_id) > 9:  # fits a database integer
+        return "Choose a valid category."
+    category = db.get(Category, int(category_id))
+    if category is None or category.user_id != user.id:
+        return CATEGORY_GONE
+    return category
+
+
 def validate_transaction(
     db: Session, user: User, form: TransactionForm, existing: Transaction | None = None
 ) -> ValidTransaction | str:
@@ -118,10 +136,9 @@ def validate_transaction(
 
     category_id = None
     if form.category_id.strip():
-        try:
-            category = owned_category(db, user, int(form.category_id))
-        except ValueError:
-            return "Choose a valid category."
+        category = usable_category(db, user, form.category_id)
+        if isinstance(category, str):
+            return category
         # Only a card's starting debt sits in its payment category; pay a card by transfer.
         if category.is_card_payment and category.id not in categories_used:
             return "To pay a credit card, record a transfer to it."

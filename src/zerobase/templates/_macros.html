@@ -36,8 +36,8 @@
    `inflow` is the user's built-in income category. Hidden categories, and card payment
    categories (which only hold a card's starting debt), are left out unless already
    selected, so editing a transaction doesn't silently change its category. #}
-{% macro category_options(categories, inflow, selected_id=None) -%}
-<option value="">Uncategorised</option>
+{% macro category_options(categories, inflow, selected_id=None, blank=True) -%}
+{% if blank %}<option value="">Uncategorised</option>{% endif %}
 <option value="{{ inflow.id }}"{% if inflow.id == selected_id %} selected{% endif %}>Inflow: Ready to Assign</option>
 {%- set ns = namespace(group=None) %}
 {%- for cat, grp in categories if (not cat.hidden and not cat.is_card_payment) or cat.id == selected_id %}
@@ -49,6 +49,19 @@
   <option value="{{ cat.id }}"{% if cat.id == selected_id %} selected{% endif %}>{{ cat.name }}</option>
 {%- endfor %}
 {%- if ns.group is not none %}</optgroup>{% endif %}
+{%- endmacro %}
+
+{# The list's inline category picker for one transaction. A budget leg of a transfer to or
+   from a tracking account must have a category, so it isn't offered "Uncategorised" unless
+   it has none yet. `error` is shown when a change was refused (TASK-L001). #}
+{% macro category_picker(t, categories, inflow, back, error=None) -%}
+<form id="category-{{ t.id }}" method="post" action="/transactions/{{ t.id }}/category"
+      hx-post="/transactions/{{ t.id }}/category" hx-trigger="change" hx-swap="none">
+  <input type="hidden" name="back" value="{{ back }}">
+  <select name="category_id" aria-label="Category for {{ t.payee or 'transaction' }}"{% if error %} aria-describedby="category-error-{{ t.id }}"{% endif %}>{{ category_options(categories, inflow, t.category_id, blank=(t.transfer is none or t.category_id is none)) }}</select>
+  <noscript><button type="submit">Save</button></noscript>
+  {% if error %}<small id="category-error-{{ t.id }}" class="field-error" role="alert">{{ error }}</small>{% endif %}
+</form>
 {%- endmacro %}
 
 {# The fields shared by the add and edit transaction forms. `v` holds the values to show.

@@ -214,3 +214,5 @@ tfoot th, tfoot td { font-weight: 700; }
 /* Keep the row's name in view while the months scroll. */
 .sticky-names tr > :first-child { position: sticky; left: 0; background: var(--surface); }
 .sticky-names .group > :first-child { background: var(--zero-bg); }
+/* A refused inline change (TASK-L001). */
+.field-error { display: block; color: var(--neg-fg); font-size: .8rem; }
