@@ -43,6 +43,10 @@ CREDIT_CARD = "credit_card"  # Account.kind of a credit card: always a budget ac
 # Investment kinds are always tracking accounts, valued with "Update value" (TASK-M007).
 CRYPTO, PENSION, ISA_STOCKS = "crypto", "pension", "isa_stocks"
 INVESTMENT_KINDS = (CRYPTO, PENSION, ISA_STOCKS)
+# A home or other property (TASK-M008): not an investment, but valued the same way.
+PROPERTY = "property"
+# Kinds that are always tracking accounts, whatever the add form says.
+TRACKING_KINDS = (*INVESTMENT_KINDS, PROPERTY)
 
 
 class ExactDecimal(TypeDecorator):
@@ -187,6 +191,9 @@ class Transaction(Base):
     )
     # dt.date: inside this class, "date" is the column above.
     scheduled_for: Mapped[dt.date | None] = mapped_column(Date, nullable=True)
+
+    # An account's starting balance: never income in reports (TASK-M003).
+    is_starting: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
 
     account: Mapped[Account] = relationship()
     category: Mapped[Category | None] = relationship()

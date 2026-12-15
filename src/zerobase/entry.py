@@ -164,6 +164,11 @@ def save_transaction(
     Adding a transfer account creates the other leg; removing it deletes that leg. The
     caller commits, so both legs change together.
     """
+    # Moved to another account or made a transfer, it is no longer a starting balance.
+    if transaction.is_starting and (
+        valid.transfer_account_id is not None or valid.account_id != transaction.account_id
+    ):
+        transaction.is_starting = False
     for field in ("account_id", "category_id", "date", "payee", "memo", "amount"):
         setattr(transaction, field, getattr(valid, field))
     other = db.get(Transaction, transaction.transfer_id) if transaction.transfer_id else None

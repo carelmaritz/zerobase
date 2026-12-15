@@ -122,11 +122,12 @@ Task state lives in two places, and duplicated state drifts. The rule:
 |---------|-------|--------|--------|----------|--------------|-------------|
 | TASK-M001 | Targets and goals | L | DONE | Unassigned | TASK-C001 | Per-category targets with underfunded amounts and quick-assign |
 | TASK-M002 | Scheduled and recurring transactions | L | DONE | Unassigned | TASK-C001 | Repeating transactions that are entered automatically when due |
-| TASK-M003 | Spending and net-worth reports | M | TODO | Unassigned | TASK-H002 | Spending by category over time, income vs spending, net worth |
+| TASK-M003 | Spending and net-worth reports | M | DONE | Claude | TASK-H002, TASK-M008 | Spending by category over time, income vs spending, net worth |
 | TASK-M004 | Trusted-proxy support for client addresses | S | TODO | Unassigned | None | Use the real client IP behind Caddy or another proxy so login throttling works per client |
 | TASK-M005 | Transaction list paging and search | S | DONE | Claude | None | Remove the silent 200-row cap; add paging and filters |
 | TASK-M006 | Cleared status and reconciliation | M | DONE | Claude | TASK-C001, TASK-H001 | Mark transactions cleared and reconcile accounts against the bank balance |
 | TASK-M007 | Investment accounts | M | DONE | Claude | TASK-H004 | Crypto (coin and amount held), Pension and Stocks & Shares ISA as off-budget accounts, with "Update value" |
+| TASK-M008 | Property accounts | S | DONE | Claude | TASK-M007 | A Property type whose estimated price is kept with "Update value" |
 
 ---
 
@@ -150,7 +151,7 @@ Task state lives in two places, and duplicated state drifts. The rule:
 
 ---
 
-*Last Updated: 2026-11-07*
+*Last Updated: 2026-12-15*
 
 ## Quick Reference
 

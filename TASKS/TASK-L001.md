@@ -25,6 +25,7 @@ Found while reviewing the scaffold:
 1. `_validate()` (`routers/transactions.py`, shared by add and edit since TASK-H001) wraps `owned_category(...)` in `try/except ValueError` meant to show "Choose a valid category." But `owned_category` raises `HTTPException(404)`, so a category ID that exists but belongs to someone else (or was just deleted in another tab) returns a bare 404 instead of the form with an error. Only non-numeric input reaches the friendly message.
 2. `add_group` and `add_category` (`routers/budget.py`) silently ignore an empty or over-60-character name and redirect back with no message. `add_category` also silently ignores a group ID that isn't the user's.
 3. `set_category` returns a bare 400/404 for bad IDs. For an htmx request the user sees nothing happen.
+4. `budget.parse_month` catches only `ValueError`, so `/budget?month=99999999999999999999-1` gives a 500 (`OverflowError`). Found in the M003 code review (2026-11-24); the reports page already catches both.
 
 None of these lose data; they're confusing.
 
