@@ -110,7 +110,7 @@ All verified on 2026-12-15.
   - A new path that deletes categories must delete its `Target`, because SQLite doesn't enforce the CASCADE.
   - The target form's month and year fields are shown or hidden with CSS `:has()`.
 - **Investment accounts (M007):**
-  - `INVESTMENT_KINDS` are forced off budget on add, whatever the form sends; a budget account can't be switched to one (refused, and not offered).
+  - `TRACKING_KINDS` (the three investments plus `property`, M008) are forced off budget on add, whatever the form sends; a budget account can't be switched to one (refused, and not offered).
   - `accounts.quantity` is `ExactDecimal` (decimal text, `String(48)`), not `NUMERIC`, so SQLite never rounds it through a float.
   - The coin fields are saved only for Crypto and cleared when the type changes away from it; other types ignore what's sent.
   - Update value works from the balance **on the chosen date**, locks the account row, and is 404 on budget and closed accounts. Posting the same value twice adds one row.
