@@ -1,22 +1,23 @@
-# Session Handover — 2026-11-18 — M007 (investment accounts) done, merged and deployed; CT 161 on main; next: Carel's pick
+# Session Handover — 2026-12-15 — M008 (property) and M003 (reports) done, merged and deployed; CT 161 on main; next: Carel's pick
 
 ## Current state
 
-All verified on 2026-11-18.
+All verified on 2026-12-15.
 
-- **`main` at `beec77d`** ("Merge TASK-M007"), plus the commit that updated this handover. Pushed. Carel had already merged `0b9a431` on GitHub as PR #4 (`adfcac7`); `beec77d` adds the iPad fix on top. At `beec77d`: 354 tests pass on SQLite (1 PostgreSQL-only test skipped), 355 on PostgreSQL 16. Ruff is clean.
-- **Branches:** `TASK-H003` to `TASK-H006`, `TASK-M005`, `TASK-M006`, `TASK-M001`, `TASK-M002` and `TASK-M007` are all fully merged and pushed. Delete them only if Carel asks.
+- **`main` at `42b78a4`** ("Merge TASK-M003 and TASK-M008"), plus the commit that updated this handover. Pushed. At `42b78a4`: 389 tests pass on SQLite (1 PostgreSQL-only test skipped); 390 passed on PostgreSQL 16 at `8f4ffc3` (only task files changed since). Ruff is clean.
+- **Branches:** `TASK-H003` to `TASK-H006`, `TASK-M001`, `TASK-M002`, `TASK-M005` to `TASK-M008` and `TASK-M003` are all fully merged and pushed. Delete them only if Carel asks.
 - **Task status:**
-  - Done: H000, C001, H007, H001, H002, H003, H004, H005, H006, M005, M006, M001, M002, **M007**.
-  - **Next:** not chosen. TODO: M003 (reports), M004 (trusted proxy), L001 (form validation), L002 (export). Carel has liked discussing a task before code. HTTPS is on hold, at Carel's request.
-- **Database schema head: revision `0011`** (investment account columns `accounts.symbol`, `accounts.quantity`).
+  - Done: H000, C001, H007, H001–H006, M001, M002, M005, M006, M007, **M008** (property accounts), **M003** (reports).
+  - **Next:** not chosen. TODO: M004 (trusted proxy), L001 (form validation; now includes the `/budget?month=` 500 found in the M003 review), L002 (export). Carel likes to discuss a task before code. HTTPS is on hold.
+  - **After the back end is done: a UI pass over the whole app, including the Reports page layout** (Carel, 2026-12-15; memory `backend-first-priority.md`).
+- **Database schema head: revision `0012`** (`transactions.is_starting`, the starting balance marker).
 - **GitHub CI:** status never checked (**unverified**).
 - **Test deployment, CT 161** (details in `deploy/lxc/README.md` and memory `test-deployment.md`):
-  - Runs **`main` (`beec77d`)**. App and database are healthy, and the database is at `0011`.
+  - Runs **`main` (`42b78a4`)**. The app container was last rebuilt at `8f4ffc3` (same code). App and database are healthy; the database is at `0012`.
   - **Login:** `demo@zerobase.local` (the password was given to Carel in chat; it isn't stored anywhere).
   - **Data after Carel's testing** (all deliberate):
     - Categories: Rent / Mortgage was merged into Holidays, Insurance renamed "Rainy Day", and the Needs group deleted (its categories moved to Bills). Groceries is visible again (Carel unhid it before M001 testing). **Dining out (category 9) was merged into Groceries** in M001 testing: its assignments were added into Groceries' (September is now £540, October £520) and its transactions moved there.
-    - Accounts: Savings changed to type Other, and **Savings is closed**. A £1,800 transfer Savings → Current (transactions 46/47) emptied it first. Savings' starting balance (transaction 3) has the payee "Starting odd" from an edit test.
+    - Accounts: Savings changed to type Other, and **Savings is closed**. A £1,800 transfer Savings → Current (transactions 46/47) emptied it first. Savings' starting balance (transaction 3) has the payee "Starting odd" from an edit test; Claude set its `is_starting` by hand on 2026-12-14 (Carel's OK), since migration `0012` matches by payee.
     - **Card `Visa_Starling`** (account 5, payment category 15), test transactions 48–53: -£500 starting debt, £30 on Dining out, £200 on Transport, £30 payment from Current (edited to £35 in M006), £10 refund to Dining out. Since the M001 merge, both Dining out rows are in Groceries.
     - **H006 test import into Current account (account 1):** 18 rows with `import_id`, net +£2,280.88. 10 were added (transactions 54–63, uncategorised). 8 existing ones were stamped: 35–39 and the transfer legs 44, 47 and 51.
     - **Paging Test (account 6):** a checking account created as a **budget** account by mistake. Carel chose to keep it as test data. It holds a 150-row made-up CSV import (1 Sep–20 Oct, memos "Paging test 001"–"150", netting to £0). From M005 testing: row 90 (−£33.26) was deleted, so 149 rows and a balance of +£33.26 remain, and row 151 (Greggs −£73.50, 30 Sep) was categorised as Utilities. `import_mappings` has rows for accounts 1 and 6.
@@ -24,17 +25,20 @@ All verified on 2026-11-18.
     - **M001 testing:**
       - Targets: Groceries is monthly £400 (category 6), Emergency fund a £4,500 balance (12), and Holidays £1,200 by July 2027 (13). Transport's target was removed.
       - New November assignments: Groceries £400 (row 27), Holidays £133.34 (28), Transport £180.90 (29), Emergency fund £54.06 (30).
-    - **Ready to Assign (checked 2026-11-18):** October £1,293.30, November £5.00, **December −£15.00**. The figures this file used to give (£1,268.30 / £0 / £0) were wrong. The pre-M002 backup gives £1,313.30 / £45 / £45; the change since is the three M002 Phone Bill rows (218–220, −£20 each in Phone & Internet, which has nothing assigned) overspending that category each month. That's the overspending rule, not a bug. M007 changed nothing (the pre-M007 backup gives the same figures).
+    - **Ready to Assign (checked 2026-12-14):** September £3,295.00, October £1,313.30, November £5.00, **December £5.00**. The three M002 Phone Bill rows (218–220, −£20 in Phone & Internet) overspent that category; at Carel's request (2026-12-14) £20 a month (Sep–Nov) was moved from Holidays to Phone & Internet (assignments now: Phone & Internet £75/£75/£20, Holidays £1,380/£1,380/£113.34). Holidays was already overspent £500 in October from the Rent merge; it's now £540. Covering from Ready to Assign alone wouldn't have helped: overspending is already taken from the next month.
     - **M002 testing (2026-11-13):**
       - Schedules: **Coffee** (id 2, weekly, Entertainment cat 10, −£3, next 4 Dec 2026) and **Dropbox** (id 3, yearly, new category **Dropbox** id 16 in Bills, −£119.88, next 3 Mar 2027, save up on). Phone Bill (id 1) was deleted.
       - Target 6: Dropbox, `by_date` £119.88, Mar 2027, `repeats`.
       - Rows: Phone Bill 218–220 (1 Sep/Oct/Nov, −£20, Phone & Internet cat 3, now unlinked), Coffee 221–223 (all dated 13 Nov, `scheduled_for` 13/20/27 Nov). A stray Dropbox row (224) was deleted by Carel. 216 transactions in total.
       - Carel briefly added and deleted an empty group (6) while adding Dropbox.
-    - **M007 testing (2026-11-17/18):** Coinbase BTC (account 7, Crypto, BTC, 0.3; starting balance 225 £15,000, value change 226 +£1,000), Solana (8, Crypto, SOL, 100, no starting balance row), HL (9, Pension; starting balance 227 £50,000, value change 228 −£1,000). All tracking only. 220 transactions in total.
+    - **M007 testing (2026-11-17/18):** Coinbase BTC (account 7, Crypto, BTC, 0.3; starting balance 225 £15,000, value change 226 +£1,000), Solana (8, Crypto, SOL, 100, no starting balance row), HL (9, Pension; starting balance 227 £50,000, value change 228 −£1,000). All tracking only.
+    - **Since:** the Coffee schedule entered rows 229 and 230 (4 and 11 Dec); next due 18 Dec. 222 transactions in total. No Property account yet (M008 was tested by Carel only via the reports).
     - Don't wipe, reseed or restore without asking.
   - **Firewall:** the app can be reached from 192.168.1.0/24 and 192.168.2.0/24 (the WiFiman VPN). SSH is 192.168.1.0/24 only.
   - **Backups** in `/opt/zerobase/backups/`:
-    - The latest is `zerobase-20261118-223117.sql.gz`, after M007 testing, before deploying main at `beec77d`.
+    - The latest is `zerobase-20261214-105443.sql.gz`, before deploying `8f4ffc3`, marking row 3 and moving the £20s.
+    - `zerobase-20261124-094942.sql.gz` is from before M003 was deployed (schema `0011`).
+    - `zerobase-20261118-223117.sql.gz` is from after M007 testing.
     - `zerobase-20261113-152945.sql.gz` is from before M007 was deployed (schema `0010`).
     - `zerobase-20261113-084038.sql.gz` is from after M002 testing.
     - `zerobase-20261111-185029.sql.gz` is from before M002 was deployed (schema `0009`).
@@ -45,18 +49,17 @@ All verified on 2026-11-18.
 
 ## Completed this session
 
-1. **TASK-M007 (investment accounts), DONE**, merged as `beec77d` on 2026-11-18 and deployed to CT 161. Plan, Carel's decisions, test results: `TASKS/TASK-M007.md`.
-   - Types Crypto, Pension, Stocks & Shares ISA (`crypto`, `pension`, `isa_stocks`), always tracking only. Crypto has a coin symbol and an exact amount held.
-   - "Update value" on every open tracking account adds one cleared, uncategorised "Market value change" row for the difference.
-   - Carel tested all five steps on CT 161 (laptop for step 1 onwards), database checked after each.
-   - **iPad fix (Carel's choice):** the iPad saved a Crypto account with no coin or amount while those boxes were shown or hidden by `:has(option:checked)`. They're now always shown, labelled "(Crypto only)". **Not yet seen by Carel on the iPad.**
-2. Found that Ready to Assign figures in this file were stale; corrected above, with the cause.
+1. **TASK-M008 (Property accounts), DONE.** Added at Carel's request while planning M003. `property` is always tracking (`TRACKING_KINDS`), valued with Update value; no migration. `TASKS/TASK-M008.md`.
+2. **TASK-M003 (reports), DONE**, merged as `42b78a4` on 2026-12-15 after Carel checked the figures were accurate. Decisions A–D and the rules are in `TASKS/TASK-M003.md`. `/reports`: income and spending, spending by category, net worth split into cash and other / investments / property / debt.
+3. An independent code review of M003 found two bugs (fixed in `8f4ffc3`); the rest are listed in the task file.
+4. CT 161 data changes with Carel's OK: row 3 marked as a starting balance; £20 a month moved from Holidays to Phone & Internet.
 
 ## Next steps
 
-1. **Ask Carel which task is next** (M003 reports, which could now include net worth across investment accounts; M004 trusted proxy; L001 form validation; L002 export; or a follow-up below). Discuss before code; agree a plan (`task-planning` skill), then branch `TASK-XNNN`.
-2. Optional: Carel opens the Accounts page on the iPad to see the always-shown coin boxes and adds nothing (or a test Crypto account) to confirm the coin and amount now save there.
-3. **When Carel imports a real bank download:** if it doesn't parse or the guessed mapping is off, add an anonymised copy as a fixture in `tests/test_importer.py`, then fix `importer.py`. The real file also decides whether QIF is needed (H006 decision 7).
+1. **Ask Carel which task is next** (M004 trusted proxy, L001 form validation, L002 export, or a follow-up below). Discuss before code; agree a plan (`task-planning` skill), then branch `TASK-XNNN`.
+2. **When the back end is done:** plan the UI pass with Carel, including the Reports page layout.
+3. Optional: Carel checks on the iPad that a Crypto account's coin and amount now save (open since M007).
+4. **When Carel imports a real bank download:** if it doesn't parse or the guessed mapping is off, add an anonymised copy as a fixture in `tests/test_importer.py`, then fix `importer.py`. The real file also decides whether QIF is needed (H006 decision 7).
 
 ## Open decisions
 
@@ -66,10 +69,13 @@ All verified on 2026-11-18.
 - **HTTPS is on hold** at Carel's request (2026-11-09).
 - **Targets on hidden categories:** they're kept, but the budget's hidden table shows no target or button. Unhide the category to fund it. Change this only if Carel asks.
 - **New-schedule date defaults to today:** today counts as due, so saving enters the first row at once (Carel hit this with Dropbox). Works as agreed; a possible small follow-up (e.g. default to tomorrow, or warn). Only if Carel wants it.
-- **Coffee and Phone Bill test rows on CT 161:** Carel may want them removed; ask, don't delete. The Phone Bill rows are why December's Ready to Assign is −£15.00; deleting them, or assigning £20 a month to Phone & Internet, clears it. Offered to Carel on 2026-11-17, no answer yet.
+- **Coffee test schedule on CT 161:** it keeps adding −£3 a week to Entertainment. Ask before deleting it.
+- **Reports, left from the code review:** migration `0012` would also mark an imported row whose payee is exactly "Starting balance"; the net worth chart looks sparse with a tiny debt beside large assets; light-theme yellow (Property) and aqua (Investments) are under 3:1 contrast. All for the UI pass or only if Carel asks.
 - **UI polish is deferred.** Carel wants the back end first (memory `backend-first-priority.md`).
 
 ## Failed approaches
+
+- **Rendering pages in a headless Chromium container (`zenika/alpine-chrome`, root, `--no-sandbox`):** blocked by the auto-mode classifier. Not worked around; Carel checks pages in their own browser. The image was pulled on lnx02 (`podman rmi zenika/alpine-chrome` to remove).
 
 - **Claude changing CT 161's firewall:** blocked by the auto-mode classifier ("Security Weaken"), even with Carel's OK in chat. Give Carel the command to run instead. Pasted one-liners can lose characters (the space in `ip saddr` vanished once), so keep `sed` patterns short.
 - **Claude deleting merged branches:** blocked by the classifier ("Git Destructive") when bundled into a wrap-up. It worked when Carel asked for it directly and the merge was checked first.
@@ -85,6 +91,14 @@ All verified on 2026-11-18.
 - **Tests:** reading `.id` on an ORM object whose row a request deleted raises `ObjectDeletedError` after `expire_all()`. Capture IDs before the request.
 
 ## Landmines
+
+- **Reports (M003):**
+  - Starting balances are recognised by `transactions.is_starting`, never by payee. Only `add_account` sets it. `save_transaction` clears it when a row moves account or becomes a transfer; a new path that creates starting balances must set it.
+  - `cash_flow()` holds a **third** copy of the uncategorised rule (with `build_budget()` and `transaction_list.filtered()`). A test compares it with the list; change all three together.
+  - A starting balance is left out only when it's in the inflow category; in a spending category it counts as spending (matches the budget's activity, which a test checks).
+  - Budget↔tracking transfers with a category are "moved to tracking accounts", not spending. Net worth: below zero is debt, else by kind (`INVESTMENT_KINDS`, `PROPERTY`, everything else is cash and other).
+  - Charts are server-drawn SVG (`charts.py` + `reports.html`); the CSP forbids inline styles, so colours are CSS classes (`.s-income` etc.). Hover text is SVG `<title>`, which doesn't work by touch; the tables carry the figures.
+  - `test_five_years_load_quickly` times the page (under 0.5 s); it could flake on a slow CI runner.
 
 - **Task bookkeeping:** the task file is the source of truth. Any status change updates the task file **and** the `TASKS/TASKS.md` row in the same commit. One branch per task, named `TASK-XNNN`.
 - **Schema changes need a migration.** Add a new revision in `src/zerobase/migrations/versions/`; `test_upgrade_reaches_head_and_matches_the_models` catches drift.
